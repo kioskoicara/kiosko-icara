@@ -6,6 +6,7 @@ import {
   Sandwich, Cookie, CupSoda, Milk, Droplet, Camera, Keyboard, FileDown,
   Sprout, Leaf, XCircle, AlertTriangle,
   Ham, Beef, Slice, Soup, Drumstick, Package, Egg, UtensilsCrossed,
+  Donut, Candy, CakeSlice,
 } from "lucide-react";
 /* ---------------------------------------------------------
    CONEXIÓN A SUPABASE — base de datos real del kiosko.
@@ -160,6 +161,8 @@ const ICON_MAP = {
   // FACTORY_BASICO_INGREDIENTS / FACTORY_ICARA_RELLENOS).
   ham: Ham, beef: Beef, slice: Slice, soup: Soup, drumstick: Drumstick,
   package: Package, egg: Egg, utensils: UtensilsCrossed,
+  // Para "Un toque dulce".
+  donut: Donut, candy: Candy, cake: CakeSlice,
 };
 const ICON_KEYS = Object.keys(ICON_MAP);
 const resolveIcon = (key) => ICON_MAP[key] || Wheat;
@@ -217,10 +220,6 @@ const DEFAULT_CONFIG = {
     { id: "mermelada", name: "Mantequilla y mermelada", price: 0.4 },
   ],
   menu: [
-    { id: "d1", cat: "dulce", name: "Croissant", price: 1.2, icon: "croissant" },
-    { id: "d2", cat: "dulce", name: "Napolitana de chocolate", price: 1.3, icon: "cookie" },
-    { id: "d3", cat: "dulce", name: "Palmera de chocolate", price: 1.4, icon: "cookie" },
-    { id: "d4", cat: "dulce", name: "Bollo de mantequilla", price: 1.2, icon: "croissant" },
     { id: "b1", cat: "bebida", name: "Agua pequeña", price: 0.6, icon: "droplet" },
     { id: "b2", cat: "bebida", name: "Coca Cola", price: 1.2, icon: "cupsoda" },
     { id: "b3", cat: "bebida", name: "Nestea", price: 1.2, icon: "cupsoda" },
@@ -235,8 +234,11 @@ const DEFAULT_CONFIG = {
   salsas: FACTORY_SALSAS,
 };
 
+// El orden de esta lista es el orden en la pantalla: primero bebidas
+// y debajo "Un toque dulce".
 const CATS = {
   bebida: { label: "Bebidas", icon: Coffee },
+  dulce: { label: "Un toque dulce", icon: Cookie },
 };
 
 /* ---------------------------------------------------------
@@ -763,10 +765,11 @@ function MenuView({ targetDate, countdown, cart, addItem, itemCount, total, conf
       {Object.entries(CATS).map(([catId, meta]) => {
         const Icon = meta.icon;
         const items = config.menu.filter((m) => m.cat === catId);
+        if (items.length === 0) return null; // sección vacía: no se enseña
         return (
           <section className="cat-block" key={catId}>
-            <div className="cat-banner">
-              <img className="cat-banner-img" src={CAT_IMAGES[catId]} alt="" />
+            <div className={"cat-banner" + (CAT_IMAGES[catId] ? "" : " cat-banner-plain")}>
+              {CAT_IMAGES[catId] && <img className="cat-banner-img" src={CAT_IMAGES[catId]} alt="" />}
               <h2><Icon size={18} strokeWidth={2.2} /> {meta.label}</h2>
             </div>
             <div className="grid">
@@ -1579,7 +1582,7 @@ function MenuEditor({ config, saveConfig, token }) {
     setDraft((d) => ({ ...d, menu: d.menu.map((m) => (m.id === id ? { ...m, [field]: value } : m)) }));
   const removeMenuItem = (id) => setDraft((d) => ({ ...d, menu: d.menu.filter((m) => m.id !== id) }));
   const addMenuItem = (cat) =>
-    setDraft((d) => ({ ...d, menu: [...d.menu, { id: `${cat}${Date.now()}`, cat, name: "Producto nuevo", price: 0, icon: "wheat" }] }));
+    setDraft((d) => ({ ...d, menu: [...d.menu, { id: `${cat}${Date.now()}`, cat, name: "Producto nuevo", price: 0, icon: cat === "dulce" ? "cookie" : "wheat" }] }));
 
   // Helpers genéricos para las listas nuevas: tamaños (con precio),
   // ingredientes/rellenos (sin precio) y salsas (con precio, campo "name").
@@ -1710,9 +1713,9 @@ function MenuEditor({ config, saveConfig, token }) {
         <button className="pan-new-link" onClick={addSalsaItem}><Plus size={13} /> Añadir salsa</button>
       </div>
 
-      {["bebida"].map((cat) => (
+      {Object.keys(CATS).map((cat) => (
         <div className="editor-block" key={cat}>
-          <div className="editor-block-title">Bebidas</div>
+          <div className="editor-block-title">{CATS[cat].label}</div>
           {draft.menu.filter((m) => m.cat === cat).map((m) => (
             <div className="editor-row" key={m.id}>
               <div className="icon-picker">
@@ -1865,6 +1868,7 @@ const css = `
 .card-salsa{padding:12px 14px;}
 
 .cat-banner{position:relative;border-radius:14px;overflow:hidden;margin-bottom:12px;height:96px;}
+.cat-banner-plain{background:linear-gradient(135deg,var(--salmon),var(--salmon-deep));}
 .cat-banner-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
 .cat-banner h2{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;margin:0;color:#fff;background:linear-gradient(0deg, rgba(0,0,0,.62), rgba(0,0,0,0));}
 .cat-banner h2 svg{color:#fff;}
